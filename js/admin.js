@@ -109,7 +109,7 @@ const EV = { w: "5", pos: "all", q: "", waiver: false, keeper: false, sort: "sur
 function admEval(el) {
   if (typeof EVAL_ROWS === "undefined") {
     el.innerHTML = admCard("Player evaluation", "Loading model data…", "<p>One moment.</p>");
-    const s = document.createElement("script"); s.src = "js/eval2026.js"; s.onload = () => admEval(el);
+    const s = document.createElement("script"); s.src = "js/eval2026.js?v=10"; s.onload = () => admEval(el);
     s.onerror = () => (el.innerHTML = admCard("Player evaluation", "Could not load", "<p>Model data missing.</p>")); document.head.appendChild(s); return;
   }
   const rows = EVAL_ROWS.map((r) => { const d = r["d" + EV.w], v = r["v" + EV.w]; return { ...r, val: d, sur: d - r.price, wins: v }; });
