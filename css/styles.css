@@ -585,3 +585,11 @@ footer.app-footer {
 .ro-get{display:flex;justify-content:space-between;align-items:center;font-size:14px;padding:7px 10px;background:#f3f5f9;border-radius:8px;margin-top:5px}
 .ro-dm{padding:10px 16px;background:var(--gold-light);font-size:13px;color:var(--navy-dark)}
 @media (max-width:640px){.ro-sr{grid-template-columns:1fr 54px;gap:4px}.ro-sr .ro-bar{grid-column:1/3;order:3}.ro-sr .ro-st2{display:none}.ro-trade{grid-template-columns:1fr}.ro-side+.ro-side{border-left:0;border-top:0.5px solid #e6eaf1}.ro-seg button{padding:7px 12px}}
+
+.ro-sub{padding:8px 16px;background:var(--gold-light);font-size:12px;color:var(--navy-dark)}
+.ro-sr.head{font-size:11px;text-transform:uppercase;color:#667;cursor:default;letter-spacing:.03em}.ro-sr.head:hover{background:none}
+.ro-tbl .kp{width:44px;text-align:center}.ro-tbl .kp input{width:17px;height:17px;cursor:pointer;accent-color:var(--navy-mid)}
+.ro-tbl tr.kept td{background:#fff8dd !important}
+.ro-fee{border-radius:999px;padding:2px 9px;background:#eef1f6;font-weight:600}.ro-fee.on{background:var(--gold-mid);color:var(--navy-dark)}
+.ro-tbl .pl{left:44px}
+.ro-tbl .kp{position:sticky;left:0;z-index:2;background:#fff}.ro-tbl th.kp{background:#f3f5f9}
