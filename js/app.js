@@ -150,7 +150,7 @@ function renderSeason() {
 // ---------- Playoffs (shareable seeding page) ----------
 function renderPlayoffs() {
   const fmt = (n) => n.toFixed(2);
-  const pfRows = ["Thug Lifo", "Taylor's TIGHT End", "JBLA", "Allar Akbar"]
+  const pfRows = ["Eskimo Brothers", "Thug Lifo", "Taylor's TIGHT End", "JBLA", "Allar Akbar"]
     .map((t, i, arr) => {
       const gap = i < arr.length - 1 ? PF_THROUGH_WK13[t] - PF_THROUGH_WK13[arr[i + 1]] : null;
       return `<div class="budget-row"><span>${t}</span><span class="amount">${fmt(PF_THROUGH_WK13[t])}${gap !== null ? ` <span class="helper-note">(+${gap.toFixed(1)} on next)</span>` : ""}</span></div>`;
@@ -200,8 +200,8 @@ function renderPlayoffs() {
       <p style="margin:0;"><b>Out:</b> Nowhere to go but up, Return of the Mac, A Team Has No Name, Black Swans, GoLong Hellen Keller.</p>
     </div>
 
-    <h2 class="section-title">The points race among the 9-4 teams</h2>
-    <p class="helper-note" style="margin-bottom:8px;">Season points through Week 13. These are the gaps that decide ties, and one week of scoring can move them.</p>
+    <h2 class="section-title">The points race among the five clinched teams</h2>
+    <p class="helper-note" style="margin-bottom:8px;">Season points through Week 13. These are the gaps that decide ties, and one week of scoring can move them. Eskimo Brothers is 10-3, but if Taylor\'s TIGHT End beats them they finish 10-4, level with any other 10-4 team, and their points total decides where they land. If every other favorite also wins, all five teams finish 10-4 and seeding is entirely by points.</p>
     <div class="card">${pfRows}</div>
 
     <h2 class="section-title">Week 14 games</h2>
