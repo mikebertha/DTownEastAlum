@@ -912,7 +912,7 @@ function bindNavClicks() {
 
 
 // ---------- Rosters & trade log ----------
-let ROST_K = 3, ROST_TEAM = "M", ROST_TAB = "fantasy";
+let ROST_TEAM = "M", ROST_TAB = "fantasy";
 const RO_COLS = {
   fantasy: { _: [["Pts", (p) => (p.pts ? p.pts.toFixed(1) : "-")], ["Rank", (p) => (p.rk ? "#" + p.rk : "-")], ["GP", (p) => p.adv.gp ?? "-"], ["PPR/G", (p) => rf(p.adv.ppr_pg)], ["Last 4", (p) => rf(p.adv.ppr_l4)], ["Trend", (p) => { const d = (p.adv.ppr_l4 ?? 0) - (p.adv.ppr_pg ?? 0); return p.adv.ppr_l4 === undefined ? "-" : `<span class="ro-tr ${d > 1 ? "up" : d < -1 ? "dn" : ""}">${d > 1 ? "&#9650;" : d < -1 ? "&#9660;" : "&ndash;"}</span>`; }]] },
   actual: {
@@ -933,54 +933,54 @@ const RO_COLS = {
 function rf(v, d = 1) { return v === undefined || v === null ? "-" : Number(v).toFixed(d); }
 function pc(v) { return v === undefined || v === null ? "-" : Math.round(v) + "%"; }
 function roCols(pos) { const g = pos === "TE" ? "WR" : pos; return ROST_TAB === "fantasy" ? RO_COLS.fantasy._ : RO_COLS[ROST_TAB][g]; }
+function roNet(code) {
+  let net = 0;
+  TRADES_2026.forEach((t) => (t.draftMoney || []).forEach((m) => { if (m.to === code) net += m.amt; if (m.frm === code) net -= m.amt; }));
+  return net;
+}
+function roTeam(code) {
+  const net = roNet(code), cap = 200 + Math.max(-30, Math.min(30, net));
+  const ps = ROSTER_PLAYERS.filter((p) => p.o === code);
+  return { net, cap, ps, sal: ps.reduce((s, p) => s + (p.sal || 0), 0) };
+}
 function roPlayerRow(p, cols) {
-  const fee = p.sal === null ? `<span class="ro-pill soft">FA</span>` : `$${p.sal + 6 + ROST_K}`;
   const sal = p.sal === null ? `<span class="ro-pill soft">FA</span>` : `<b>$${p.sal}</b>`;
   const flag = p.flag ? `<span class="ro-pill flag">${p.flag}</span>` : "";
-  const cells = cols.map(([, fn]) => { let v; try { v = p.tot || ROST_TAB === "fantasy" || ROST_TAB === "advanced" ? fn(p) : "-"; } catch (e) { v = "-"; } return `<td>${v === undefined || v === null ? "-" : v}</td>`; }).join("");
-  return `<tr><td class="pl"><div class="ro-name">${p.n}${flag}</div><div class="ro-nfl">${p.pos} &middot; ${p.nfl || "FA"}</div></td><td>${sal}</td><td>${fee}</td>${cells}</tr>`;
+  const cells = cols.map(([, fn]) => { let v; try { v = fn(p); } catch (e) { v = "-"; } return `<td>${v === undefined || v === null ? "-" : v}</td>`; }).join("");
+  return `<tr><td class="pl"><div class="ro-name">${p.n}${flag}</div><div class="ro-nfl">${p.pos} &middot; ${p.nfl || "FA"}</div></td><td>${sal}</td>${cells}</tr>`;
 }
 function rosterTeamCard(code) {
-  const T = ROSTER_TEAMS[code];
-  const ps = ROSTER_PLAYERS.filter((p) => p.o === code);
-  const drafted = ps.filter((p) => p.sal !== null);
-  const tot = drafted.reduce((s, p) => s + p.sal, 0);
-  const groups = [["QB", ["QB"]], ["RB", ["RB"]], ["WR", ["WR"]], ["TE", ["TE"]], ["K", ["K"]], ["DEF", ["DEF"]]];
-  const body = groups.map(([label, poss]) => {
-    const list = ps.filter((p) => poss.includes(p.pos)).sort((a, b) => b.pts - a.pts);
+  const Tm = ROSTER_TEAMS[code], T = roTeam(code);
+  const body = ["QB", "RB", "WR", "TE", "K", "DEF"].map((label) => {
+    const list = T.ps.filter((p) => p.pos === label).sort((a, b) => b.pts - a.pts);
     if (!list.length) return "";
     const cols = roCols(label);
-    return `<div class="ro-tbl-wrap"><table class="ro-tbl"><thead><tr><th class="pl"><span class="ro-pos ${label}">${label}</span></th><th>Salary</th><th>2027 keep</th>${cols.map(([h]) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${list.map((p) => roPlayerRow(p, cols)).join("")}</tbody></table></div>`;
+    return `<div class="ro-tbl-wrap"><table class="ro-tbl"><thead><tr><th class="pl"><span class="ro-pos ${label}">${label}</span></th><th>Salary</th>${cols.map(([h]) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${list.map((p) => roPlayerRow(p, cols)).join("")}</tbody></table></div>`;
   }).join("");
-  return `<section class="ro-card"><header><div><div class="ro-team">${T.team}</div><div class="ro-owner">${T.owner}</div></div>
-    <div class="ro-chips"><div class="ro-chip"><b>${ps.length}</b><small>players</small></div><div class="ro-chip"><b>${drafted.length}</b><small>drafted</small></div><div class="ro-chip gold"><b>$${tot}</b><small>draft salary</small></div></div></header>${body}</section>`;
+  const money = T.net === 0 ? "no trade money" : (T.net > 0 ? "+$" : "-$") + Math.abs(T.net) + " from trades";
+  return `<section class="ro-card" data-team="${code}"><header><div><div class="ro-team">${Tm.team}</div><div class="ro-owner">${Tm.owner}</div></div>
+    <div class="ro-chips"><div class="ro-chip"><b>${T.ps.length}</b><small>players</small></div><div class="ro-chip gold"><b>$${T.cap}</b><small>2027 budget</small></div></div></header>
+    <div class="ro-sub">2027 budget: $200 base &middot; ${money}</div>${body}</section>`;
 }
 function renderRosters() {
   const codes = Object.keys(ROSTER_TEAMS).sort((a, b) => ROSTER_TEAMS[a].team.localeCompare(ROSTER_TEAMS[b].team));
-  const summ = codes.map((c) => {
-    const ps = ROSTER_PLAYERS.filter((p) => p.o === c), d = ps.filter((p) => p.sal !== null);
-    const top = d.slice().sort((a, b) => b.sal - a.sal)[0];
-    return { c, n: ps.length, nd: d.length, tot: d.reduce((s, p) => s + p.sal, 0), top };
-  }).sort((a, b) => b.tot - a.tot);
-  const max = Math.max(...summ.map((s) => s.tot));
+  const summ = codes.map((c) => ({ c, T: roTeam(c) })).sort((a, b) => b.T.cap - a.T.cap || ROSTER_TEAMS[a.c].team.localeCompare(ROSTER_TEAMS[b.c].team));
   const sel = ROST_TEAM === "all" ? codes : [ROST_TEAM];
   const tabs = [["fantasy", "Fantasy"], ["actual", "Actual stats"], ["advanced", "Advanced"]];
+  const fm = (n) => (n === 0 ? "no trade $" : (n > 0 ? "+$" : "-$") + Math.abs(n));
   app.innerHTML = `
     <h1 class="section-title">Rosters &amp; salaries</h1>
     <div class="ro-tabs"><a class="active" href="#/rosters">Rosters</a><a href="#/rosters/trades">Trade log</a></div>
-    <p class="helper-note">${ROSTER_ASOF}. Salary is the 2026 draft price (keeper fee for keepers) and travels with the player in trades. Free-agent pickups carry no salary.</p>
-    <div class="ro-block"><div class="ro-bh">Draft salary by team <small>drafted players currently on each roster</small></div>
-      ${summ.map((s) => `<div class="ro-sr" data-t="${s.c}"><div class="ro-sn">${ROSTER_TEAMS[s.c].team}<small>${s.nd} drafted &middot; ${s.n - s.nd} FA</small></div><div class="ro-bar"><i style="width:${Math.round((s.tot / max) * 100)}%"></i></div><div class="ro-sv">$${s.tot}</div><div class="ro-st2">${s.top ? s.top.n + " $" + s.top.sal : ""}</div></div>`).join("")}
+    <p class="helper-note">${ROSTER_ASOF}. Salary is each player's current salary (2026 draft price or keeper fee), carried through trades; free-agent pickups show FA. 2027 budget = $200 plus draft money received minus sent in trades (within the $170&ndash;$230 bounds), counting only trades logged with an amount.</p>
+    <div class="ro-block"><div class="ro-bh">2027 draft budget by team <small>base $200 adjusted by trade money</small></div>
+      ${summ.map(({ c, T }) => `<div class="ro-sr" data-t="${c}"><div class="ro-sn">${ROSTER_TEAMS[c].team}<small>${T.ps.length} players</small></div><div class="ro-bar"><i style="width:${Math.round(((T.cap - 150) / 100) * 100)}%"></i></div><div class="ro-sv">$${T.cap}</div><div class="ro-st2"><span class="ro-pill ${T.net > 0 ? "up" : T.net < 0 ? "down" : "soft"}">${fm(T.net)}</span></div></div>`).join("")}
     </div>
-    <div class="ro-block ro-ctl"><div><b>Keeper fee preview</b><div class="helper-note">2027 fee = salary + $6 + number of keepers</div></div>
-      <div class="ro-kwrap"><span>Keepers</span><input type="range" id="ro-slider" min="0" max="7" value="${ROST_K}"><b id="ro-k">${ROST_K}</b></div></div>
     <div class="ro-pills">${codes.map((c) => `<button data-t="${c}" class="${ROST_TEAM === c ? "on" : ""}">${ROSTER_TEAMS[c].team}</button>`).join("")}<button data-t="all" class="${ROST_TEAM === "all" ? "on" : ""}">All teams</button></div>
     <div class="ro-seg">${tabs.map(([k, l]) => `<button data-s="${k}" class="${ROST_TAB === k ? "on" : ""}">${l}</button>`).join("")}</div>
     <div id="ro-cards">${sel.map(rosterTeamCard).join("")}</div>`;
-  document.getElementById("ro-slider").oninput = (e) => { ROST_K = +e.target.value; renderRosters(); };
   app.querySelectorAll(".ro-pills button").forEach((b) => (b.onclick = () => { ROST_TEAM = b.dataset.t; renderRosters(); }));
   app.querySelectorAll(".ro-seg button").forEach((b) => (b.onclick = () => { ROST_TAB = b.dataset.s; renderRosters(); }));
-  app.querySelectorAll(".ro-sr").forEach((r) => (r.onclick = () => { ROST_TEAM = r.dataset.t; renderRosters(); document.querySelector(".ro-pills").scrollIntoView(); }));
+  app.querySelectorAll(".ro-sr[data-t]").forEach((r) => (r.onclick = () => { ROST_TEAM = r.dataset.t; renderRosters(); document.querySelector(".ro-pills").scrollIntoView(); }));
 }
 function renderTradeLog() {
   const fmtD = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
