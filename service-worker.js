@@ -1,4 +1,4 @@
-const CACHE_NAME = "dtown-east-alum-v8";
+const CACHE_NAME = "dtown-east-alum-v9";
 const PRECACHE_URLS = [
   "./",
   "index.html",
@@ -7,6 +7,7 @@ const PRECACHE_URLS = [
   "js/season2026.js",
   "js/rosters2026.js",
   "js/players2026.js",
+  "js/admin.js",
   "js/app.js",
   "manifest.json",
   "assets/icons/icon-192.png",
