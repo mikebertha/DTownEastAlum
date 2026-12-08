@@ -555,3 +555,23 @@ footer.app-footer {
   .pp-duel { grid-template-columns: 1fr 1fr; }
   .pp-duel .vs { display: none; }
 }
+
+/* rosters */
+.ro-tabs{display:flex;gap:8px;margin:8px 0 12px}.ro-tabs a{padding:6px 14px;border-radius:999px;background:#eef1f6;color:var(--navy-dark);text-decoration:none;font-size:14px}.ro-tabs a.active{background:var(--navy-dark);color:#fff}
+.ro-table{border:0.5px solid #d5dbe6;border-radius:12px;overflow:hidden;margin:12px 0;background:#fff}
+.ro-trow{display:grid;grid-template-columns:2.2fr .8fr 1fr 1fr 1fr;gap:6px;padding:9px 12px;font-size:13px;border-top:0.5px solid #e6eaf1;cursor:pointer}
+.ro-trow.head{background:#f3f5f9;font-weight:600;cursor:default;border-top:0}.ro-trow.foot{background:#f3f5f9;cursor:default}
+.ro-ctl{background:#fff;border:0.5px solid #d5dbe6;border-radius:12px;padding:12px 14px;margin:12px 0}.ro-ctl input{width:100%;margin-top:8px}
+.ro-pills{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.ro-pills button{border:0.5px solid #c9d1df;background:#fff;border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;color:var(--navy-dark)}.ro-pills button.on{background:var(--navy-dark);color:#fff}
+.ro-card{background:#fff;border:0.5px solid #d5dbe6;border-radius:14px;margin:0 0 16px;overflow:hidden}
+.ro-card header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#f3f5f9}
+.ro-team{font-weight:700;font-size:16px;color:var(--navy-dark)}.ro-team.sm{font-size:14px;margin-bottom:6px}.ro-owner{font-size:12px;color:#667}
+.ro-total{text-align:right}.ro-total b{font-size:20px;display:block}.ro-total small,.ro-nums small{font-size:11px;color:#667;display:block}
+.ro-row{padding:10px 14px;border-top:0.5px solid #e6eaf1}.ro-main{display:flex;align-items:center;gap:10px}
+.ro-pos{font-size:11px;font-weight:700;width:34px;text-align:center;border-radius:6px;padding:3px 0;background:#e3e8f1;color:var(--navy-dark)}
+.ro-name{flex:1;font-size:14px;font-weight:600}.ro-nfl{font-weight:400;font-size:12px;color:#667}
+.ro-nums{display:flex;gap:14px;text-align:right}.ro-nums b{font-size:14px;display:block}
+.ro-pill{font-size:11px;border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600}.ro-pill.flag{background:#fde4e1;color:#a3281b}.ro-pill.soft{background:#eef1f6;color:#556}.ro-pill.up{background:#e0f3e4;color:#1d6b32}.ro-pill.down{background:#fde4e1;color:#a3281b}
+.ro-stats{margin:6px 0 0 44px;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#556}.ro-st b{color:#111}
+.ro-trade{display:grid;grid-template-columns:1fr 1fr}.ro-side{padding:12px 14px}.ro-side+.ro-side{border-left:0.5px solid #e6eaf1}.ro-get{font-size:14px;padding:2px 0}
+@media (max-width:560px){.ro-trow{grid-template-columns:1.8fr .6fr .9fr .9fr .9fr;font-size:11px;padding:8px}.ro-nums{gap:8px}.ro-stats{margin-left:0}.ro-trade{grid-template-columns:1fr}.ro-side+.ro-side{border-left:0;border-top:0.5px solid #e6eaf1}}
