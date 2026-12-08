@@ -263,7 +263,7 @@ function renderPlayoffs() {
     <div class="pp-hero">
       <div class="pp-eyebrow">Week 14 &middot; final week of the regular season</div>
       <h1>Playoff picture</h1>
-      <div class="pp-sub">${SEASON_ASOF}. A proposed summary for the league to review. Seeding follows Yahoo's rule, and the commissioner can confirm or change it before Week 14 scores come in.</div>
+      <div class="pp-sub">${SEASON_ASOF}. Seeding follows Yahoo's rule, and the commissioner can confirm or change it before Week 14 scores come in.</div>
       <div class="pp-stats">
         <div class="pp-stat"><div class="n">${clinched.length}</div><div class="l">berths clinched</div></div>
         <div class="pp-stat"><div class="n">1</div><div class="l">spot still open</div></div>
