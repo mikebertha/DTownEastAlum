@@ -617,3 +617,6 @@ footer.app-footer {
 .adm-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 20px}
 .adm-chk{display:flex;gap:10px;align-items:center;padding:6px 0;font-size:14px}
 .adm-stats{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.adm-stats div{background:#fff;border:0.5px solid #d5dbe6;border-radius:12px;padding:8px 16px;text-align:center}.adm-stats div.gold{background:var(--gold-mid)}.adm-stats b{display:block;font-size:20px}.adm-stats small{font-size:10px;text-transform:uppercase;color:#556}
+
+.ev-pos{color:#1d6b32}.ev-neg{color:#a3281b}.ev-d{margin-top:8px;font-size:13px}.ev-d summary{cursor:pointer;color:var(--navy-mid);font-weight:600}
+.pl-ctl .ro-pills .tg.on{background:var(--navy-dark);color:#fff}
