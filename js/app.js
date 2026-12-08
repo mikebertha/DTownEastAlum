@@ -912,59 +912,75 @@ function bindNavClicks() {
 
 
 // ---------- Rosters & trade log ----------
-let ROST_K = 3, ROST_TEAM = "all";
-function rosterStatLine(p) {
-  const a = p.adv || {};
-  if (!a.gp && p.pos !== "DEF") return "No NFL stats found";
-  const f = (v, d = 1) => (v === undefined || v === null ? "-" : Number(v).toFixed(d));
-  const bits = [];
-  if (p.pos === "QB") bits.push(["Att/G", f(a.att_pg)], ["Y/A", f(a.ypa)], ["EPA/db", f(a.epa_db, 2)], ["CPOE", f(a.cpoe)], ["Rush yd/G", f(a.rush_yd_pg)]);
-  else if (p.pos === "RB") bits.push(["Snap%", f(a.snap, 0)], ["Car/G", f(a.car_pg)], ["Tgt/G", f(a.tgt_pg)], ["Y/C", f(a.ypc, 2)], ["EPA/C", f(a.rush_epa_c, 2)], ["YAC/C", f(a.yac_c)]);
-  else if (p.pos === "WR" || p.pos === "TE") bits.push(["Snap%", f(a.snap, 0)], ["Tgt/G", f(a.tgt_pg)], ["Tgt%", f(a.tgt_share, 0)], ["AY%", f(a.ay_share, 0)], ["WOPR", f(a.wopr, 2)], ["Y/Tgt", f(a.ypt, 2)]);
-  else if (p.pos === "K") bits.push(["FG", a.fg !== undefined ? a.fg : "-"], ["FG%", f(a.fg_pct, 0)], ["Long", a.fg_long !== undefined ? a.fg_long : "-"], ["50+", a.fg50 !== undefined ? a.fg50 : "-"]);
-  else return "Team defense";
-  if (a.ppr_pg !== undefined) bits.push(["PPR/G", f(a.ppr_pg)], ["L4", f(a.ppr_l4)]);
-  return bits.map(([k, v]) => `<span class="ro-st"><b>${v}</b> ${k}</span>`).join("");
+let ROST_K = 3, ROST_TEAM = "M", ROST_TAB = "fantasy";
+const RO_COLS = {
+  fantasy: { _: [["Pts", (p) => (p.pts ? p.pts.toFixed(1) : "-")], ["Rank", (p) => (p.rk ? "#" + p.rk : "-")], ["GP", (p) => p.adv.gp ?? "-"], ["PPR/G", (p) => rf(p.adv.ppr_pg)], ["Last 4", (p) => rf(p.adv.ppr_l4)], ["Trend", (p) => { const d = (p.adv.ppr_l4 ?? 0) - (p.adv.ppr_pg ?? 0); return p.adv.ppr_l4 === undefined ? "-" : `<span class="ro-tr ${d > 1 ? "up" : d < -1 ? "dn" : ""}">${d > 1 ? "&#9650;" : d < -1 ? "&#9660;" : "&ndash;"}</span>`; }]] },
+  actual: {
+    QB: [["Cmp/Att", (p) => (p.tot.att ? p.tot.cmp + "/" + p.tot.att : "-")], ["Pass Yds", (p) => p.tot.yds], ["TD", (p) => p.tot.td], ["INT", (p) => p.tot.int], ["Sacks", (p) => p.tot.sk], ["Rush Yds", (p) => p.tot.ruy], ["Rush TD", (p) => p.tot.rutd]],
+    RB: [["Car", (p) => p.tot.car], ["Rush Yds", (p) => p.tot.ruy], ["TD", (p) => p.tot.rutd], ["Rec", (p) => p.tot.rec], ["Rec Yds", (p) => p.tot.rey], ["Rec TD", (p) => p.tot.retd], ["Fum", (p) => p.tot.fum]],
+    WR: [["Tgt", (p) => p.tot.tgt], ["Rec", (p) => p.tot.rec], ["Rec Yds", (p) => p.tot.rey], ["TD", (p) => p.tot.retd], ["Rush Yds", (p) => p.tot.ruy], ["Fum", (p) => p.tot.fum]],
+    K: [["FG", (p) => p.tot.fgm + "/" + p.tot.fga], ["FG%", (p) => (p.tot.fga ? Math.round((100 * p.tot.fgm) / p.tot.fga) + "%" : "-")], ["Long", (p) => p.adv.fg_long ?? "-"], ["50+", (p) => p.adv.fg50 ?? "-"], ["XP", (p) => p.tot.xpm + "/" + p.tot.xpa]],
+    DEF: [["Info", () => "Team defense - see fantasy tab"]],
+  },
+  advanced: {
+    QB: [["Snap%", (p) => pc(p.adv.snap)], ["Att/G", (p) => rf(p.adv.att_pg)], ["Y/A", (p) => rf(p.adv.ypa)], ["EPA/dropback", (p) => rf(p.adv.epa_db, 2)], ["CPOE", (p) => rf(p.adv.cpoe)], ["Rush yd/G", (p) => rf(p.adv.rush_yd_pg)]],
+    RB: [["Snap%", (p) => pc(p.adv.snap)], ["Car/G", (p) => rf(p.adv.car_pg)], ["Tgt/G", (p) => rf(p.adv.tgt_pg)], ["Y/C", (p) => rf(p.adv.ypc)], ["EPA/C", (p) => rf(p.adv.rush_epa_c, 2)], ["YAC/C", (p) => rf(p.adv.yac_c)]],
+    WR: [["Snap%", (p) => pc(p.adv.snap)], ["Tgt/G", (p) => rf(p.adv.tgt_pg)], ["Tgt share", (p) => pc(p.adv.tgt_share)], ["Air-yd share", (p) => pc(p.adv.ay_share)], ["WOPR", (p) => rf(p.adv.wopr, 2)], ["Y/Tgt", (p) => rf(p.adv.ypt)], ["EPA/Tgt", (p) => rf(p.adv.rec_epa_t, 2)]],
+    K: [["Info", () => "No usage data for kickers"]],
+    DEF: [["Info", () => "No usage data for defenses"]],
+  },
+};
+function rf(v, d = 1) { return v === undefined || v === null ? "-" : Number(v).toFixed(d); }
+function pc(v) { return v === undefined || v === null ? "-" : Math.round(v) + "%"; }
+function roCols(pos) { const g = pos === "TE" ? "WR" : pos; return ROST_TAB === "fantasy" ? RO_COLS.fantasy._ : RO_COLS[ROST_TAB][g]; }
+function roPlayerRow(p, cols) {
+  const fee = p.sal === null ? `<span class="ro-pill soft">FA</span>` : `$${p.sal + 6 + ROST_K}`;
+  const sal = p.sal === null ? `<span class="ro-pill soft">FA</span>` : `<b>$${p.sal}</b>`;
+  const flag = p.flag ? `<span class="ro-pill flag">${p.flag}</span>` : "";
+  const cells = cols.map(([, fn]) => { let v; try { v = p.tot || ROST_TAB === "fantasy" || ROST_TAB === "advanced" ? fn(p) : "-"; } catch (e) { v = "-"; } return `<td>${v === undefined || v === null ? "-" : v}</td>`; }).join("");
+  return `<tr><td class="pl"><div class="ro-name">${p.n}${flag}</div><div class="ro-nfl">${p.pos} &middot; ${p.nfl || "FA"}</div></td><td>${sal}</td><td>${fee}</td>${cells}</tr>`;
 }
 function rosterTeamCard(code) {
   const T = ROSTER_TEAMS[code];
-  const ps = ROSTER_PLAYERS.filter((p) => p.o === code).sort((a, b) => b.sal - a.sal);
-  const tot = ps.reduce((s, p) => s + p.sal, 0);
-  const order = ["QB", "RB", "WR", "TE", "K", "DEF"];
-  const rows = ps.slice().sort((a, b) => order.indexOf(a.pos) - order.indexOf(b.pos) || b.pts - a.pts).map((p) => {
-    const fee = p.sal + 6 + ROST_K;
-    const flag = p.flag ? `<span class="ro-pill flag">${p.flag}</span>` : "";
-    const src = p.src === "waiver" ? `<span class="ro-pill soft">waiver</span>` : "";
-    return `<div class="ro-row">
-      <div class="ro-main"><span class="ro-pos ${p.pos}">${p.pos}</span><div class="ro-name">${p.n} <span class="ro-nfl">${p.nfl}</span> ${flag}${src}</div>
-        <div class="ro-nums"><div><b>$${p.sal}</b><small>salary</small></div><div><b>$${fee}</b><small>2027 keep</small></div><div><b>${p.pts ? p.pts.toFixed(0) : "-"}</b><small>pts${p.rk ? " · #" + p.rk : ""}</small></div></div></div>
-      <div class="ro-stats">${rosterStatLine(p)}</div></div>`;
+  const ps = ROSTER_PLAYERS.filter((p) => p.o === code);
+  const drafted = ps.filter((p) => p.sal !== null);
+  const tot = drafted.reduce((s, p) => s + p.sal, 0);
+  const groups = [["QB", ["QB"]], ["RB", ["RB"]], ["WR", ["WR"]], ["TE", ["TE"]], ["K", ["K"]], ["DEF", ["DEF"]]];
+  const body = groups.map(([label, poss]) => {
+    const list = ps.filter((p) => poss.includes(p.pos)).sort((a, b) => b.pts - a.pts);
+    if (!list.length) return "";
+    const cols = roCols(label);
+    return `<div class="ro-tbl-wrap"><table class="ro-tbl"><thead><tr><th class="pl"><span class="ro-pos ${label}">${label}</span></th><th>Salary</th><th>2027 keep</th>${cols.map(([h]) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${list.map((p) => roPlayerRow(p, cols)).join("")}</tbody></table></div>`;
   }).join("");
-  return `<section class="ro-card"><header><div><div class="ro-team">${T.team}</div><div class="ro-owner">${T.owner} &middot; ${ps.length} players</div></div><div class="ro-total"><b>$${tot}</b><small>total salary</small></div></header>${rows}</section>`;
+  return `<section class="ro-card"><header><div><div class="ro-team">${T.team}</div><div class="ro-owner">${T.owner}</div></div>
+    <div class="ro-chips"><div class="ro-chip"><b>${ps.length}</b><small>players</small></div><div class="ro-chip"><b>${drafted.length}</b><small>drafted</small></div><div class="ro-chip gold"><b>$${tot}</b><small>draft salary</small></div></div></header>${body}</section>`;
 }
 function renderRosters() {
   const codes = Object.keys(ROSTER_TEAMS).sort((a, b) => ROSTER_TEAMS[a].team.localeCompare(ROSTER_TEAMS[b].team));
   const summ = codes.map((c) => {
-    const ps = ROSTER_PLAYERS.filter((p) => p.o === c);
-    const d = ps.filter((p) => p.src === "draft"), w = ps.filter((p) => p.src === "waiver");
-    return { c, n: ps.length, tot: ps.reduce((s, p) => s + p.sal, 0), dr: d.reduce((s, p) => s + p.sal, 0), w: w.length };
+    const ps = ROSTER_PLAYERS.filter((p) => p.o === c), d = ps.filter((p) => p.sal !== null);
+    const top = d.slice().sort((a, b) => b.sal - a.sal)[0];
+    return { c, n: ps.length, nd: d.length, tot: d.reduce((s, p) => s + p.sal, 0), top };
   }).sort((a, b) => b.tot - a.tot);
+  const max = Math.max(...summ.map((s) => s.tot));
   const sel = ROST_TEAM === "all" ? codes : [ROST_TEAM];
+  const tabs = [["fantasy", "Fantasy"], ["actual", "Actual stats"], ["advanced", "Advanced"]];
   app.innerHTML = `
     <h1 class="section-title">Rosters &amp; salaries</h1>
     <div class="ro-tabs"><a class="active" href="#/rosters">Rosters</a><a href="#/rosters/trades">Trade log</a></div>
-    <p class="helper-note">${ROSTER_ASOF}. Salary is each player's 2026 draft price (keeper fee for keepers) and follows him through trades; players added off waivers count $25. Points are Yahoo PPR season totals; usage and efficiency stats come from nflverse (Weeks 1-13).</p>
-    <div class="ro-table"><div class="ro-trow head"><span>Team</span><span>Players</span><span>Draft-priced</span><span>Waiver adds</span><span>Total salary</span></div>
-      ${summ.map((s) => `<div class="ro-trow" data-t="${s.c}"><span>${ROSTER_TEAMS[s.c].team}</span><span>${s.n}</span><span>$${s.dr}</span><span>${s.w} &times; $25</span><span><b>$${s.tot}</b></span></div>`).join("")}
-      <div class="ro-trow foot"><span>League</span><span>${summ.reduce((a, s) => a + s.n, 0)}</span><span>$${summ.reduce((a, s) => a + s.dr, 0)}</span><span>${summ.reduce((a, s) => a + s.w, 0)}</span><span><b>$${summ.reduce((a, s) => a + s.tot, 0)}</b></span></div></div>
-    <div class="ro-ctl"><label>Keepers you'd designate for 2027: <b id="ro-k">${ROST_K}</b>
-      <input type="range" id="ro-slider" min="0" max="7" value="${ROST_K}"></label>
-      <div class="helper-note">2027 keep fee = salary + $6 + number of keepers.</div></div>
-    <div class="ro-pills"><button data-t="all" class="${ROST_TEAM === "all" ? "on" : ""}">All teams</button>${codes.map((c) => `<button data-t="${c}" class="${ROST_TEAM === c ? "on" : ""}">${ROSTER_TEAMS[c].team}</button>`).join("")}</div>
+    <p class="helper-note">${ROSTER_ASOF}. Salary is the 2026 draft price (keeper fee for keepers) and travels with the player in trades. Free-agent pickups carry no salary.</p>
+    <div class="ro-block"><div class="ro-bh">Draft salary by team <small>drafted players currently on each roster</small></div>
+      ${summ.map((s) => `<div class="ro-sr" data-t="${s.c}"><div class="ro-sn">${ROSTER_TEAMS[s.c].team}<small>${s.nd} drafted &middot; ${s.n - s.nd} FA</small></div><div class="ro-bar"><i style="width:${Math.round((s.tot / max) * 100)}%"></i></div><div class="ro-sv">$${s.tot}</div><div class="ro-st2">${s.top ? s.top.n + " $" + s.top.sal : ""}</div></div>`).join("")}
+    </div>
+    <div class="ro-block ro-ctl"><div><b>Keeper fee preview</b><div class="helper-note">2027 fee = salary + $6 + number of keepers</div></div>
+      <div class="ro-kwrap"><span>Keepers</span><input type="range" id="ro-slider" min="0" max="7" value="${ROST_K}"><b id="ro-k">${ROST_K}</b></div></div>
+    <div class="ro-pills">${codes.map((c) => `<button data-t="${c}" class="${ROST_TEAM === c ? "on" : ""}">${ROSTER_TEAMS[c].team}</button>`).join("")}<button data-t="all" class="${ROST_TEAM === "all" ? "on" : ""}">All teams</button></div>
+    <div class="ro-seg">${tabs.map(([k, l]) => `<button data-s="${k}" class="${ROST_TAB === k ? "on" : ""}">${l}</button>`).join("")}</div>
     <div id="ro-cards">${sel.map(rosterTeamCard).join("")}</div>`;
   document.getElementById("ro-slider").oninput = (e) => { ROST_K = +e.target.value; renderRosters(); };
   app.querySelectorAll(".ro-pills button").forEach((b) => (b.onclick = () => { ROST_TEAM = b.dataset.t; renderRosters(); }));
-  app.querySelectorAll(".ro-trow[data-t]").forEach((r) => (r.onclick = () => { ROST_TEAM = r.dataset.t; renderRosters(); document.querySelector(".ro-pills").scrollIntoView(); }));
+  app.querySelectorAll(".ro-seg button").forEach((b) => (b.onclick = () => { ROST_TAB = b.dataset.s; renderRosters(); }));
+  app.querySelectorAll(".ro-sr").forEach((r) => (r.onclick = () => { ROST_TEAM = r.dataset.t; renderRosters(); document.querySelector(".ro-pills").scrollIntoView(); }));
 }
 function renderTradeLog() {
   const fmtD = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -972,13 +988,13 @@ function renderTradeLog() {
   app.innerHTML = `
     <h1 class="section-title">Rosters &amp; salaries</h1>
     <div class="ro-tabs"><a href="#/rosters">Rosters</a><a class="active" href="#/rosters/trades">Trade log</a></div>
-    <p class="helper-note">All ${tr.length} trades of 2026 from Yahoo. Salary shown is each player's draft price ($25 if added off waivers). Net = salary received minus salary sent, before any draft money.</p>
+    <p class="helper-note">All ${tr.length} trades of 2026, newest first. Salary is the draft price; free-agent pickups have none. Net = draft salary received minus sent.</p>
     ${tr.map((t) => {
-      const dm = (t.draftMoney || []).map((m) => `${ROSTER_TEAMS[m.frm].team} sent ${ROSTER_TEAMS[m.to].team} $${m.amt} draft money`).join("; ");
+      const dm = (t.draftMoney || []).map((m) => `${ROSTER_TEAMS[m.frm].team} &rarr; ${ROSTER_TEAMS[m.to].team}: <b>$${m.amt}</b> draft money`).join(" &middot; ");
       return `<section class="ro-card"><header><div class="ro-team">${fmtD(t.date)}</div><div class="ro-owner">${t.time || ""}</div></header>
-      <div class="ro-trade">${t.sides.map((s) => { const net = s.inSal - s.outSal; return `<div class="ro-side"><div class="ro-team sm">${ROSTER_TEAMS[s.t].team} <span class="ro-pill ${net > 0 ? "up" : net < 0 ? "down" : "soft"}">${net > 0 ? "+" : ""}${net} net</span></div>
-        <div class="helper-note">Receives</div>${s.gets.map((g) => `<div class="ro-get">${g.n} <b>$${g.sal}</b></div>`).join("")}<div class="helper-note">$${s.inSal} in &middot; $${s.outSal} out</div></div>`; }).join("")}</div>
-      ${dm ? `<div class="helper-note" style="padding:0 14px 12px;">${dm}</div>` : ""}</section>`;
+      <div class="ro-trade">${t.sides.map((s) => { const net = s.inSal - s.outSal; return `<div class="ro-side"><div class="ro-sh"><span>${ROSTER_TEAMS[s.t].team}</span><span class="ro-pill ${net > 0 ? "up" : net < 0 ? "down" : "soft"}">${net > 0 ? "+" : ""}$${net} net</span></div>
+        <div class="helper-note">Receives</div>${s.gets.map((g) => `<div class="ro-get"><span>${g.n}</span>${g.sal === null ? `<span class="ro-pill soft">FA</span>` : `<b>$${g.sal}</b>`}</div>`).join("")}</div>`; }).join("")}</div>
+      ${dm ? `<div class="ro-dm">${dm}</div>` : ""}</section>`;
     }).join("")}`;
 }
 
