@@ -933,15 +933,10 @@ const RO_COLS = {
 function rf(v, d = 1) { return v === undefined || v === null ? "-" : Number(v).toFixed(d); }
 function pc(v) { return v === undefined || v === null ? "-" : Math.round(v) + "%"; }
 function roCols(pos) { const g = pos === "TE" ? "WR" : pos; return ROST_TAB === "fantasy" ? RO_COLS.fantasy._ : RO_COLS[ROST_TAB][g]; }
-function roNet(code) {
-  let net = 0;
-  TRADES_2026.forEach((t) => (t.draftMoney || []).forEach((m) => { if (m.to === code) net += m.amt; if (m.frm === code) net -= m.amt; }));
-  return net;
-}
 function roTeam(code) {
-  const net = roNet(code), cap = 200 + Math.max(-30, Math.min(30, net));
+  const cap = BUDGET_2027[code], net = cap - 200;
   const ps = ROSTER_PLAYERS.filter((p) => p.o === code);
-  return { net, cap, ps, sal: ps.reduce((s, p) => s + (p.sal || 0), 0) };
+  return { net, cap, ps };
 }
 function roPlayerRow(p, cols) {
   const sal = p.sal === null ? `<span class="ro-pill soft">FA</span>` : `<b>$${p.sal}</b>`;
@@ -957,7 +952,7 @@ function rosterTeamCard(code) {
     const cols = roCols(label);
     return `<div class="ro-tbl-wrap"><table class="ro-tbl"><thead><tr><th class="pl"><span class="ro-pos ${label}">${label}</span></th><th>Salary</th>${cols.map(([h]) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${list.map((p) => roPlayerRow(p, cols)).join("")}</tbody></table></div>`;
   }).join("");
-  const money = T.net === 0 ? "no trade money" : (T.net > 0 ? "+$" : "-$") + Math.abs(T.net) + " from trades";
+  const money = T.net === 0 ? "no net trade money" : (T.net > 0 ? "+$" : "-$") + Math.abs(T.net) + " net trade money";
   return `<section class="ro-card" data-team="${code}"><header><div><div class="ro-team">${Tm.team}</div><div class="ro-owner">${Tm.owner}</div></div>
     <div class="ro-chips"><div class="ro-chip"><b>${T.ps.length}</b><small>players</small></div><div class="ro-chip gold"><b>$${T.cap}</b><small>2027 budget</small></div></div></header>
     <div class="ro-sub">2027 budget: $200 base &middot; ${money}</div>${body}</section>`;
@@ -967,11 +962,11 @@ function renderRosters() {
   const summ = codes.map((c) => ({ c, T: roTeam(c) })).sort((a, b) => b.T.cap - a.T.cap || ROSTER_TEAMS[a.c].team.localeCompare(ROSTER_TEAMS[b.c].team));
   const sel = ROST_TEAM === "all" ? codes : [ROST_TEAM];
   const tabs = [["fantasy", "Fantasy"], ["actual", "Actual stats"], ["advanced", "Advanced"]];
-  const fm = (n) => (n === 0 ? "no trade $" : (n > 0 ? "+$" : "-$") + Math.abs(n));
+  const fm = (n) => (n === 0 ? "even" : (n > 0 ? "+$" : "-$") + Math.abs(n));
   app.innerHTML = `
     <h1 class="section-title">Rosters &amp; salaries</h1>
     <div class="ro-tabs"><a class="active" href="#/rosters">Rosters</a><a href="#/rosters/trades">Trade log</a></div>
-    <p class="helper-note">${ROSTER_ASOF}. Salary is each player's current salary (2026 draft price or keeper fee), carried through trades; free-agent pickups show FA. 2027 budget = $200 plus draft money received minus sent in trades (within the $170&ndash;$230 bounds), counting only trades logged with an amount.</p>
+    <p class="helper-note">${ROSTER_ASOF}. Salary is each player's current salary (2026 draft price or keeper fee), carried through trades; free-agent pickups show FA. 2027 budget = $200 base plus draft money received minus sent in trades, from the draft money in each trade (see the Trade log).</p>
     <div class="ro-block"><div class="ro-bh">2027 draft budget by team <small>base $200 adjusted by trade money</small></div>
       ${summ.map(({ c, T }) => `<div class="ro-sr" data-t="${c}"><div class="ro-sn">${ROSTER_TEAMS[c].team}<small>${T.ps.length} players</small></div><div class="ro-bar"><i style="width:${Math.round(((T.cap - 150) / 100) * 100)}%"></i></div><div class="ro-sv">$${T.cap}</div><div class="ro-st2"><span class="ro-pill ${T.net > 0 ? "up" : T.net < 0 ? "down" : "soft"}">${fm(T.net)}</span></div></div>`).join("")}
     </div>
