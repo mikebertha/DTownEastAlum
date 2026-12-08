@@ -756,30 +756,119 @@ function renderConstitution() {
 }
 
 // ---------- Free agents ----------
-function renderFreeAgents() {
-  app.innerHTML = `
-    <h1 class="section-title">Free agents</h1>
-    <p class="helper-note">Example data for layout only - live production stats plug in once the nflverse sync is wired up.</p>
-    <div class="card" style="padding:0;overflow:hidden;">
-      <div class="fa-header">
-        <span>Player</span><span>Snap%</span><span>Usage</span><span>Air yds</span><span>Prior $</span>
-      </div>
-      <div id="fa-rows"></div>
-    </div>
-  `;
-  const rows = document.getElementById("fa-rows");
-  FREE_AGENTS.forEach((p) => {
-    const row = document.createElement("div");
-    row.className = "fa-row";
-    row.innerHTML = `
-      <span><span style="font-weight:500;">${p.name}</span> <span style="color:var(--navy-mid);font-size:11px;">${p.pos} &middot; ${p.team}</span></span>
-      <span>${p.snap > 0 ? p.snap + "%" : "&mdash;"}</span>
-      <span>${p.usage}</span>
-      <span>${p.airYards > 0 ? p.airYards : "&mdash;"}</span>
-      <span>$${p.priorSalary}</span>
-    `;
-    rows.appendChild(row);
+// ---------- Players (owned + available) ----------
+const PL = { q: "", status: "all", pos: "all", owner: "all", inj: false, drafted: false, tab: "fantasy", sort: "pts", dir: -1, limit: 100 };
+let PL_ALL = null;
+function plBuild() {
+  if (PL_ALL) return PL_ALL;
+  const owned = ROSTER_PLAYERS.map((p) => ({ ...p, tot: p.tot || {}, status: "owned" }));
+  const fa = FA_PLAYERS.map((p) => ({ ...p, tot: p.tot || {}, o: null, sal: null, flag: "", status: "fa" }));
+  PL_ALL = owned.concat(fa);
+  const by = {};
+  PL_ALL.forEach((p) => (by[p.pos] = by[p.pos] || []).push(p));
+  Object.values(by).forEach((l) => l.sort((a, b) => b.pts - a.pts).forEach((p, i) => (p.prk = i + 1)));
+  PL_ALL.forEach((p) => {
+    const a = p.adv || {}, t = p.tot;
+    p.ppg = p.g ? p.pts / p.g : null;
+    p.touch = a.car_pg !== undefined || a.tgt_pg !== undefined ? (a.car_pg || 0) + (a.tgt_pg || 0) : null;
+    p.tds = (t.td || 0) + (t.rutd || 0) + (t.retd || 0);
   });
+  return PL_ALL;
+}
+const PL_COLS = {
+  fantasy: [["pts", "Pts", (p) => p.pts, 1], ["ppg", "Pts/G", (p) => p.ppg, 1], ["prk", "Pos rank", (p) => p.prk, 0, "#"], ["g", "GP", (p) => p.g, 0], ["l4", "L4 PPR/G", (p) => p.adv.ppr_l4, 1], ["ros", "% Ros (Yahoo)", (p) => (p.status === "fa" ? p.ros : null), 0, "%"]],
+  actual: [["pyd", "Pass yds", (p) => p.tot.yds, 0], ["ryd", "Rush yds", (p) => p.tot.ruy, 0], ["rec", "Rec", (p) => p.tot.rec, 0], ["reyd", "Rec yds", (p) => p.tot.rey, 0], ["tds", "TD", (p) => (p.pos === "K" || p.pos === "DEF" ? null : p.tds), 0], ["fg", "FG made", (p) => p.tot.fgm, 0]],
+  advanced: [["snap", "Snap%", (p) => p.adv.snap, 0, "%"], ["touch", "Touches/G", (p) => p.touch, 1], ["tshare", "Tgt share", (p) => p.adv.tgt_share, 0, "%"], ["wopr", "WOPR", (p) => p.adv.wopr, 2], ["ypt", "Y/Tgt", (p) => p.adv.ypt, 1], ["ypc", "Y/C", (p) => p.adv.ypc, 1], ["epa", "EPA/play", (p) => (p.pos === "QB" ? p.adv.epa_db : p.pos === "RB" ? p.adv.rush_epa_c : p.adv.rec_epa_t), 2]],
+};
+function plFmt(v, d, suf) { return v === null || v === undefined || Number.isNaN(v) ? "-" : (suf === "#" ? "#" : "") + Number(v).toFixed(d) + (suf === "%" ? "%" : ""); }
+function plFiltered() {
+  const q = PL.q.trim().toLowerCase();
+  return plBuild().filter((p) => {
+    if (PL.status === "owned" && p.status !== "owned") return false;
+    if (PL.status === "fa" && p.status !== "fa") return false;
+    if (PL.pos !== "all" && p.pos !== PL.pos) return false;
+    if (PL.owner !== "all" && p.o !== PL.owner) return false;
+    if (PL.inj && !p.flag) return false;
+    if (PL.drafted && p.sal === null) return false;
+    if (q && !(p.n.toLowerCase().includes(q) || (p.nfl || "").toLowerCase().includes(q))) return false;
+    return true;
+  });
+}
+function plSortVal(p) {
+  const k = PL.sort;
+  if (k === "n") return p.n.toLowerCase();
+  if (k === "pos") return p.pos;
+  if (k === "nfl") return p.nfl || "";
+  if (k === "own") return p.status === "owned" ? ROSTER_TEAMS[p.o].team.toLowerCase() : "~available";
+  if (k === "sal") return p.sal;
+  const c = [].concat(PL_COLS.fantasy, PL_COLS.actual, PL_COLS.advanced).find((c) => c[0] === k);
+  return c ? c[2](p) : null;
+}
+function plRows() {
+  const cols = PL_COLS[PL.tab];
+  const list = plFiltered().map((p) => [p, plSortVal(p)]);
+  list.sort((a, b) => {
+    const x = a[1], y = b[1];
+    const xn = x === null || x === undefined || Number.isNaN(x), yn = y === null || y === undefined || Number.isNaN(y);
+    if (xn && yn) return 0;
+    if (xn) return 1;
+    if (yn) return -1;
+    return (x < y ? -1 : x > y ? 1 : 0) * PL.dir;
+  });
+  return { total: list.length, rows: list.slice(0, PL.limit).map(([p]) => p), cols };
+}
+function plPaint() {
+  const { total, rows, cols } = plRows();
+  const th = (k, label, cls) => `<th class="${cls || ""} ${PL.sort === k ? "sorted" : ""}" data-sort="${k}">${label}<i>${PL.sort === k ? (PL.dir > 0 ? "&#9650;" : "&#9660;") : ""}</i></th>`;
+  const html = `<div class="ro-tbl-wrap pl-wrap"><table class="ro-tbl pl-tbl"><thead><tr>${th("n", "Player", "pl")}${th("pos", "Pos")}${th("own", "Status", "st")}${th("sal", "Salary")}${cols.map((c) => th(c[0], c[1])).join("")}</tr></thead><tbody>${
+    rows.map((p) => {
+      const status = p.status === "owned" ? `<span class="pl-own">${ROSTER_TEAMS[p.o].team}</span>` : `<span class="ro-pill avail">Available</span>`;
+      const flag = p.flag ? `<span class="ro-pill flag">${p.flag}</span>` : "";
+      return `<tr><td class="pl"><div class="ro-name">${p.n}${flag}</div><div class="ro-nfl">${p.nfl || "FA"}</div></td><td><span class="ro-pos ${p.pos}">${p.pos}</span></td><td class="st">${status}</td><td>${p.sal === null ? '<span class="ro-pill soft">&ndash;</span>' : "<b>$" + p.sal + "</b>"}</td>${cols.map((c) => `<td>${plFmt(c[2](p), c[3], c[4])}</td>`).join("")}</tr>`;
+    }).join("") || `<tr><td colspan="${cols.length + 4}" style="text-align:center;padding:24px;">No players match these filters.</td></tr>`
+  }</tbody></table></div>${total > PL.limit ? `<button class="pl-more" id="pl-more">Show more (${total - PL.limit} more)</button>` : ""}`;
+  document.getElementById("pl-count").textContent = `${total} player${total === 1 ? "" : "s"}`;
+  document.getElementById("pl-table").innerHTML = html;
+  document.querySelectorAll("#pl-table th[data-sort]").forEach((h) => (h.onclick = () => {
+    const k = h.dataset.sort;
+    if (PL.sort === k) PL.dir = -PL.dir; else { PL.sort = k; PL.dir = ["n", "pos", "nfl", "own", "sal"].includes(k) ? 1 : -1; }
+    plPaint();
+  }));
+  const more = document.getElementById("pl-more");
+  if (more) more.onclick = () => { PL.limit += 100; plPaint(); };
+  document.querySelectorAll(".pl-ctl [data-f]").forEach((b) => b.classList.toggle("on", PL[b.dataset.f] === (b.dataset.v === "true" ? true : b.dataset.v === "false" ? false : b.dataset.v)));
+  document.querySelectorAll(".pl-ctl [data-t]").forEach((b) => b.classList.toggle("on", PL.tab === b.dataset.t));
+}
+function renderFreeAgents() { PL.status = "fa"; renderPlayers(); }
+function renderPlayers() {
+  const owners = Object.keys(ROSTER_TEAMS).sort((a, b) => ROSTER_TEAMS[a].team.localeCompare(ROSTER_TEAMS[b].team));
+  const pill = (f, v, l) => `<button data-f="${f}" data-v="${v}">${l}</button>`;
+  app.innerHTML = `
+    <h1 class="section-title">Players</h1>
+    <p class="helper-note">${ROSTER_ASOF}. Every rostered player plus the top available free agents by Yahoo points (league scoring). Click a column header to sort. Salary is the current salary; available players have none.</p>
+    <div class="pl-ctl">
+      <input id="pl-q" type="search" placeholder="Search player or team&hellip;" value="${PL.q.replace(/"/g, "&quot;")}">
+      <div class="ro-pills">${pill("status", "all", "All")}${pill("status", "owned", "Owned")}${pill("status", "fa", "Available")}</div>
+      <div class="ro-pills">${["all", "QB", "RB", "WR", "TE", "K", "DEF"].map((x) => pill("pos", x, x === "all" ? "All positions" : x)).join("")}</div>
+      <div class="pl-row2">
+        <select id="pl-owner"><option value="all">All teams</option>${owners.map((c) => `<option value="${c}">${ROSTER_TEAMS[c].team}</option>`).join("")}</select>
+        <div class="ro-pills" style="margin:0">${pill("drafted", "true", "Has salary")}${pill("inj", "true", "Injured / IR")}</div>
+        <span id="pl-count" class="helper-note"></span>
+      </div>
+      <div class="ro-seg"><button data-t="fantasy">Fantasy</button><button data-t="actual">Actual stats</button><button data-t="advanced">Advanced</button></div>
+    </div>
+    <div id="pl-table"></div>`;
+  document.getElementById("pl-owner").value = PL.owner;
+  document.getElementById("pl-q").oninput = (e) => { PL.q = e.target.value; PL.limit = 100; plPaint(); };
+  document.getElementById("pl-owner").onchange = (e) => { PL.owner = e.target.value; if (PL.owner !== "all" && PL.status === "fa") PL.status = "all"; PL.limit = 100; plPaint(); };
+  document.querySelectorAll(".pl-ctl [data-f]").forEach((b) => (b.onclick = () => {
+    const f = b.dataset.f, v = b.dataset.v;
+    if (v === "true") PL[f] = !PL[f]; else PL[f] = v;
+    if (f === "status" && v === "fa") PL.owner = "all", (document.getElementById("pl-owner").value = "all");
+    PL.limit = 100; plPaint();
+  }));
+  document.querySelectorAll(".pl-ctl [data-t]").forEach((b) => (b.onclick = () => { PL.tab = b.dataset.t; if (!PL_COLS[PL.tab].some((c) => c[0] === PL.sort) && !["n", "pos", "nfl", "own", "sal"].includes(PL.sort)) { PL.sort = PL_COLS[PL.tab][0][0]; PL.dir = -1; } plPaint(); }));
+  plPaint();
 }
 
 // ---------- Schedule ----------
@@ -1005,6 +1094,7 @@ function route() {
   else if (parts[0] === "owners" && parts[1]) renderOwnerProfile(parts[1]);
   else if (parts[0] === "owners") renderOwnersList();
   else if (parts[0] === "free-agents") renderFreeAgents();
+  else if (parts[0] === "players") { renderPlayers(); }
   else if (parts[0] === "schedule") renderSchedule();
   else if (parts[0] === "trades") renderTrades();
   else if (parts[0] === "constitution") renderConstitution();
