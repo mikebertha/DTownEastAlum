@@ -557,21 +557,31 @@ footer.app-footer {
 }
 
 /* rosters */
-.ro-tabs{display:flex;gap:8px;margin:8px 0 12px}.ro-tabs a{padding:6px 14px;border-radius:999px;background:#eef1f6;color:var(--navy-dark);text-decoration:none;font-size:14px}.ro-tabs a.active{background:var(--navy-dark);color:#fff}
-.ro-table{border:0.5px solid #d5dbe6;border-radius:12px;overflow:hidden;margin:12px 0;background:#fff}
-.ro-trow{display:grid;grid-template-columns:2.2fr .8fr 1fr 1fr 1fr;gap:6px;padding:9px 12px;font-size:13px;border-top:0.5px solid #e6eaf1;cursor:pointer}
-.ro-trow.head{background:#f3f5f9;font-weight:600;cursor:default;border-top:0}.ro-trow.foot{background:#f3f5f9;cursor:default}
-.ro-ctl{background:#fff;border:0.5px solid #d5dbe6;border-radius:12px;padding:12px 14px;margin:12px 0}.ro-ctl input{width:100%;margin-top:8px}
-.ro-pills{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.ro-pills button{border:0.5px solid #c9d1df;background:#fff;border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;color:var(--navy-dark)}.ro-pills button.on{background:var(--navy-dark);color:#fff}
-.ro-card{background:#fff;border:0.5px solid #d5dbe6;border-radius:14px;margin:0 0 16px;overflow:hidden}
-.ro-card header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#f3f5f9}
-.ro-team{font-weight:700;font-size:16px;color:var(--navy-dark)}.ro-team.sm{font-size:14px;margin-bottom:6px}.ro-owner{font-size:12px;color:#667}
-.ro-total{text-align:right}.ro-total b{font-size:20px;display:block}.ro-total small,.ro-nums small{font-size:11px;color:#667;display:block}
-.ro-row{padding:10px 14px;border-top:0.5px solid #e6eaf1}.ro-main{display:flex;align-items:center;gap:10px}
-.ro-pos{font-size:11px;font-weight:700;width:34px;text-align:center;border-radius:6px;padding:3px 0;background:#e3e8f1;color:var(--navy-dark)}
-.ro-name{flex:1;font-size:14px;font-weight:600}.ro-nfl{font-weight:400;font-size:12px;color:#667}
-.ro-nums{display:flex;gap:14px;text-align:right}.ro-nums b{font-size:14px;display:block}
-.ro-pill{font-size:11px;border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600}.ro-pill.flag{background:#fde4e1;color:#a3281b}.ro-pill.soft{background:#eef1f6;color:#556}.ro-pill.up{background:#e0f3e4;color:#1d6b32}.ro-pill.down{background:#fde4e1;color:#a3281b}
-.ro-stats{margin:6px 0 0 44px;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#556}.ro-st b{color:#111}
-.ro-trade{display:grid;grid-template-columns:1fr 1fr}.ro-side{padding:12px 14px}.ro-side+.ro-side{border-left:0.5px solid #e6eaf1}.ro-get{font-size:14px;padding:2px 0}
-@media (max-width:560px){.ro-trow{grid-template-columns:1.8fr .6fr .9fr .9fr .9fr;font-size:11px;padding:8px}.ro-nums{gap:8px}.ro-stats{margin-left:0}.ro-trade{grid-template-columns:1fr}.ro-side+.ro-side{border-left:0;border-top:0.5px solid #e6eaf1}}
+.ro-tabs{display:flex;gap:8px;margin:8px 0 12px}.ro-tabs a{padding:6px 16px;border-radius:999px;background:#fff;border:0.5px solid #c9d1df;color:var(--navy-dark);text-decoration:none;font-size:14px}.ro-tabs a.active{background:var(--navy-dark);color:#fff;border-color:var(--navy-dark)}
+.ro-block{background:#fff;border:0.5px solid #d5dbe6;border-radius:14px;padding:14px 16px;margin:14px 0}
+.ro-bh{font-weight:700;font-size:15px;color:var(--navy-dark);margin-bottom:8px}.ro-bh small{font-weight:400;color:#667;font-size:12px;margin-left:6px}
+.ro-sr{display:grid;grid-template-columns:200px 1fr 54px 170px;gap:12px;align-items:center;padding:7px 8px;border-radius:8px;cursor:pointer}.ro-sr:hover{background:#f3f5f9}
+.ro-sn{font-size:14px;font-weight:600;color:var(--navy-dark)}.ro-sn small{display:block;font-weight:400;font-size:11px;color:#667}
+.ro-bar{height:10px;background:#eef1f6;border-radius:99px;overflow:hidden}.ro-bar i{display:block;height:100%;background:var(--navy-mid);border-radius:99px}
+.ro-sv{font-weight:700;text-align:right}.ro-st2{font-size:12px;color:#667}
+.ro-ctl{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}.ro-kwrap{display:flex;align-items:center;gap:10px;font-size:13px}.ro-kwrap input{width:180px}.ro-kwrap b{background:var(--gold-light);color:var(--navy-dark);border-radius:999px;padding:2px 12px}
+.ro-pills{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 10px}.ro-pills button{border:0.5px solid #c9d1df;background:#fff;border-radius:999px;padding:6px 13px;font-size:13px;cursor:pointer;color:var(--navy-dark)}.ro-pills button.on{background:var(--navy-dark);color:#fff;border-color:var(--navy-dark)}
+.ro-seg{display:inline-flex;background:#e3e8f1;border-radius:10px;padding:3px;margin:4px 0 14px}.ro-seg button{border:0;background:transparent;padding:7px 18px;border-radius:8px;font-size:14px;cursor:pointer;color:var(--navy-dark)}.ro-seg button.on{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.15);font-weight:700}
+.ro-card{background:#fff;border:0.5px solid #d5dbe6;border-radius:14px;margin:0 0 18px;overflow:hidden}
+.ro-card header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 16px;background:var(--navy-dark);color:#fff}
+.ro-team{font-weight:700;font-size:18px}.ro-card header .ro-owner{color:#c5cfe2;font-size:12px}
+.ro-chips{display:flex;gap:8px}.ro-chip{background:rgba(255,255,255,.12);border-radius:10px;padding:5px 12px;text-align:center}.ro-chip b{display:block;font-size:16px}.ro-chip small{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:#c5cfe2}.ro-chip.gold{background:var(--gold-mid);color:var(--navy-dark)}.ro-chip.gold small{color:var(--navy-dark)}
+.ro-tbl-wrap{overflow-x:auto;border-top:0.5px solid #e6eaf1}.ro-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.ro-tbl th{background:#f3f5f9;color:#556;font-size:11px;text-transform:uppercase;letter-spacing:.03em;font-weight:600;padding:8px 10px;text-align:right;white-space:nowrap}
+.ro-tbl td{padding:9px 10px;text-align:right;border-top:0.5px solid #eef1f6;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ro-tbl tr:nth-child(even) td{background:#fafbfd}
+.ro-tbl .pl{text-align:left;position:sticky;left:0;background:inherit;min-width:150px;z-index:1}.ro-tbl td.pl{background:#fff}.ro-tbl tr:nth-child(even) td.pl{background:#fafbfd}.ro-tbl th.pl{background:#f3f5f9}
+.ro-name{font-weight:600;font-size:14px;color:#111}.ro-nfl{font-size:11px;color:#667}
+.ro-pos{font-size:11px;font-weight:700;border-radius:6px;padding:3px 10px;background:var(--navy-mid);color:#fff}
+.ro-pill{font-size:11px;border-radius:999px;padding:1px 8px;margin-left:6px;font-weight:600;display:inline-block}.ro-pill.flag{background:#fde4e1;color:#a3281b}.ro-pill.soft{background:#eef1f6;color:#556;margin-left:0}.ro-pill.up{background:#e0f3e4;color:#1d6b32}.ro-pill.down{background:#fde4e1;color:#a3281b}
+.ro-tr.up{color:#1d6b32}.ro-tr.dn{color:#a3281b}
+.ro-trade{display:grid;grid-template-columns:1fr 1fr}.ro-side{padding:14px 16px}.ro-side+.ro-side{border-left:0.5px solid #e6eaf1}
+.ro-sh{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:var(--navy-dark);margin-bottom:8px;gap:8px}
+.ro-get{display:flex;justify-content:space-between;align-items:center;font-size:14px;padding:7px 10px;background:#f3f5f9;border-radius:8px;margin-top:5px}
+.ro-dm{padding:10px 16px;background:var(--gold-light);font-size:13px;color:var(--navy-dark)}
+@media (max-width:640px){.ro-sr{grid-template-columns:1fr 54px;gap:4px}.ro-sr .ro-bar{grid-column:1/3;order:3}.ro-sr .ro-st2{display:none}.ro-trade{grid-template-columns:1fr}.ro-side+.ro-side{border-left:0;border-top:0.5px solid #e6eaf1}.ro-seg button{padding:7px 12px}}
