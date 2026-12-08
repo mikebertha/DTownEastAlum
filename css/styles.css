@@ -591,8 +591,6 @@ footer.app-footer {
 .ro-tbl .kp{width:44px;text-align:center}.ro-tbl .kp input{width:17px;height:17px;cursor:pointer;accent-color:var(--navy-mid)}
 .ro-tbl tr.kept td{background:#fff8dd !important}
 .ro-fee{border-radius:999px;padding:2px 9px;background:#eef1f6;font-weight:600}.ro-fee.on{background:var(--gold-mid);color:var(--navy-dark)}
-.ro-tbl .pl{left:44px}
-.ro-tbl .kp{position:sticky;left:0;z-index:2;background:#fff}.ro-tbl th.kp{background:#f3f5f9}
 
 /* players */
 .pl-ctl{background:#fff;border:0.5px solid #d5dbe6;border-radius:14px;padding:12px 14px;margin:12px 0}
