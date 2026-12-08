@@ -1095,6 +1095,7 @@ function route() {
   else if (parts[0] === "owners") renderOwnersList();
   else if (parts[0] === "free-agents") renderFreeAgents();
   else if (parts[0] === "players") { renderPlayers(); }
+  else if (parts[0] === "admin") { if (typeof isAdmin === "function" && isAdmin()) renderAdmin(parts[1]); else renderSeason(); }
   else if (parts[0] === "schedule") renderSchedule();
   else if (parts[0] === "trades") renderTrades();
   else if (parts[0] === "constitution") renderConstitution();
