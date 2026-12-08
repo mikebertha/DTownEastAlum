@@ -149,73 +149,214 @@ function renderSeason() {
 
 // ---------- Playoffs (shareable seeding page) ----------
 function renderPlayoffs() {
-  const fmt = (n) => n.toFixed(2);
-  const pfRows = ["Eskimo Brothers", "Thug Lifo", "Taylor's TIGHT End", "JBLA", "Allar Akbar"]
-    .map((t, i, arr) => {
-      const gap = i < arr.length - 1 ? PF_THROUGH_WK13[t] - PF_THROUGH_WK13[arr[i + 1]] : null;
-      return `<div class="budget-row"><span>${t}</span><span class="amount">${fmt(PF_THROUGH_WK13[t])}${gap !== null ? ` <span class="helper-note">(+${gap.toFixed(1)} on next)</span>` : ""}</span></div>`;
+  const rec = (team) => {
+    const r = STANDINGS_2026.find((x) => x.team === team);
+    return r ? `${r.w}-${r.l}` : "";
+  };
+  const pill = (cls, team, extra) =>
+    `<span class="pp-pill ${cls}">${team}${extra ? ` <small>${extra}</small>` : ""}</span>`;
+
+  const clinched = STANDINGS_2026.filter((r) => r.status === "in");
+  const alive = STANDINGS_2026.filter((r) => r.status === "alive");
+  const out = STANDINGS_2026.filter((r) => r.status === "out");
+  const oddsFor = (team) => (SEED_ODDS_2026[team] ? SEED_ODDS_2026[team].inPct : 0);
+
+  // Points race
+  const race = clinched
+    .map((r) => ({ team: r.team, pf: PF_THROUGH_WK13[r.team] }))
+    .sort((a, b) => b.pf - a.pf);
+  const floor = 1500;
+  const top = race[0].pf;
+  const raceHTML = race
+    .map((r, i) => {
+      const w = Math.max(18, ((r.pf - floor) / (top - floor)) * 100);
+      const next = race[i + 1];
+      const gap = next ? r.pf - next.pf : null;
+      return `<div class="pp-bar-row"><div class="nm">${r.team}</div>
+        <div class="pp-bar-track"><div class="pp-bar" style="width:${w}%">${r.pf.toFixed(2)}</div></div></div>
+        ${gap !== null ? `<div class="pp-gap"><span class="${gap < 10 ? "tight" : ""}">+${gap.toFixed(2)} pts</span></div>` : ""}`;
     })
     .join("");
-  const oddsRows = Object.keys(SEED_ODDS_2026)
-    .sort((a, b) => SEED_ODDS_2026[b].inPct - SEED_ODDS_2026[a].inPct)
-    .map((team) => {
-      const d = SEED_ODDS_2026[team];
-      const seeds = Object.entries(d.seeds).map(([k, v]) => `#${k} ${v}%`).join(" &middot; ");
-      return `<div style="padding:6px 0;border-bottom:0.5px solid var(--navy-light);font-size:12px;">
-        <div style="display:flex;justify-content:space-between;"><span style="font-weight:500;">${team}</span><span>${d.inPct}% in</span></div>
-        <div class="helper-note">${seeds}</div></div>`;
-    }).join("");
-  const matchups = WEEK14_2026.map(
-    (m) => `<div style="padding:7px 0;border-bottom:0.5px solid var(--navy-light);font-size:13px;display:flex;justify-content:space-between;gap:8px;">
-      <span>${m.a} <span class="helper-note">${m.oddsA}%</span></span><span class="helper-note">vs</span>
-      <span style="text-align:right;">${m.b} <span class="helper-note">${100 - m.oddsA}%</span></span></div>`
-  ).join("");
-  const scen = SEED_SCENARIOS_2026.map((r, i) => {
-    const flip = r.minGap !== null && r.minGap < 75;
-    const order = r.order
-      .map((o, k) => `<span style="white-space:nowrap;">${k + 1}. ${o.team} ${o.rec}${o.tied ? "*" : ""}</span>`)
-      .join(" &nbsp;");
-    return `<div style="padding:8px 0;border-bottom:0.5px solid var(--navy-light);font-size:12px;line-height:1.5;">
-      <div class="helper-note">Week 14 winners: ${r.winners.join(", ")}</div>
-      <div>${order}</div>
-      ${r.minGap === null ? "" : `<div class="helper-note">* seeded by points; closest gap ${r.minGap} pts${flip ? " &mdash; one week of scoring can flip it" : ""}</div>`}
+
+  // Week 14 games
+  const gamesHTML = WEEK14_2026.map((m, i) => {
+    const lastSpot = i >= 4;
+    const favA = m.oddsA >= 50;
+    return `<div class="pp-game">
+      <div class="tag">${lastSpot ? pill("alive", "Decides the last spot") : pill("soft", "Seeding game")}</div>
+      <div class="teams">
+        <div class="${favA ? "fav" : ""}">${m.a}<span class="rec">${rec(m.a)}</span></div>
+        <div class="${!favA ? "fav" : ""}" style="text-align:right;">${m.b}<span class="rec">${rec(m.b)}</span></div>
+      </div>
+      <div class="pp-split"><div class="a" style="width:${m.oddsA}%"></div><div class="b" style="width:${100 - m.oddsA}%"></div></div>
+      <div class="pp-split-lbl"><span>${m.oddsA}% win</span><span>${100 - m.oddsA}% win</span></div>
     </div>`;
   }).join("");
 
+  // Seed odds heat grid
+  const heatTeams = Object.keys(SEED_ODDS_2026).sort((a, b) => {
+    const ia = SEED_ODDS_2026[a].inPct, ib = SEED_ODDS_2026[b].inPct;
+    if (ib !== ia) return ib - ia;
+    return a < b ? -1 : 1;
+  });
+  const cell = (pct) => {
+    if (!pct || pct < 0.5) return `<div class="c dim">&ndash;</div>`;
+    const alpha = Math.min(1, pct / 55) * 0.85 + 0.08;
+    const txt = alpha > 0.55 ? "#fff" : "var(--navy-dark)";
+    return `<div class="c" style="background:rgba(46,85,144,${alpha.toFixed(2)});color:${txt}">${Math.round(pct)}%</div>`;
+  };
+  const heatHTML =
+    `<div class="pp-heat"><div></div><div class="hd">In</div>${[1, 2, 3, 4, 5, 6].map((n) => `<div class="hd">#${n}</div>`).join("")}` +
+    heatTeams
+      .map((t) => {
+        const d = SEED_ODDS_2026[t];
+        return `<div class="tm">${t}</div><div class="c inpct">${Math.round(d.inPct)}%</div>${[1, 2, 3, 4, 5, 6]
+          .map((n) => cell(d.seeds[String(n)]))
+          .join("")}`;
+      })
+      .join("") +
+    `</div>`;
+
+  // Scenario explorer
+  const picks = {};
+  const gameDefs = WEEK14_2026.slice(0, 4);
+  const pickerHTML = gameDefs
+    .map(
+      (g, i) => `<div class="pp-pick-row">
+        <button class="pp-pick" data-g="${i}" data-w="${g.a}">${g.a}</button>
+        <span class="or">or</span>
+        <button class="pp-pick" data-g="${i}" data-w="${g.b}">${g.b}</button></div>`
+    )
+    .join("");
+  const outcomeHTML = (r) => {
+    const flip = r.minGap !== null && r.minGap < 75;
+    return `<div class="pp-outcome">
+      <div class="who">${r.winners.map((w) => pill("soft", w, "wins")).join("")}</div>
+      <div class="pp-ladder">${r.order
+        .map(
+          (o, k) => `<div class="pp-rung"><span class="seed">${k + 1}</span><span class="nm">${o.team}</span>
+            ${o.tied ? pill("alive", "by points") : "<span></span>"}${pill("navy", o.rec)}</div>`
+        )
+        .join("")}</div>
+      ${flip ? `<p class="pp-note" style="margin-top:10px;">Close call: the tied teams are within ${r.minGap} points, so Week 14 scoring can reorder them.</p>` : ""}
+    </div>`;
+  };
+  function paintResults() {
+    const box = document.getElementById("pp-results");
+    const clear = document.getElementById("pp-clear");
+    if (!box) return;
+    document.querySelectorAll(".pp-pick").forEach((b) => {
+      b.classList.toggle("on", picks[b.dataset.g] === b.dataset.w);
+    });
+    const chosen = Object.keys(picks).filter((k) => picks[k]);
+    clear.style.display = chosen.length ? "block" : "none";
+    if (!chosen.length) {
+      box.innerHTML = `<div class="pp-hint">Pick a winner in any of the four games above to see how the seeds fall. Pick all four for one exact answer.</div>`;
+      return;
+    }
+    const match = SEED_SCENARIOS_2026.filter((r) => chosen.every((k) => r.winners[Number(k)] === picks[k]));
+    box.innerHTML =
+      `<div>${pill("navy", `${match.length} matching outcome${match.length === 1 ? "" : "s"}`)}</div>` + match.map(outcomeHTML).join("");
+  }
+
   app.innerHTML = `
-    <h1 class="section-title">Playoff picture &middot; Week 14</h1>
-    <p class="helper-note" style="margin-bottom:8px;">${SEASON_ASOF}. Proposed page for league review. Seeding follows Yahoo's rule; the commissioner can confirm or change it before Week 14 scores come in.</p>
-
-    <h2 class="section-title">How seeds are decided</h2>
-    <div class="card" style="font-size:13px;line-height:1.55;">
-      <p style="margin:0 0 8px;">Yahoo ranks the standings by <b>record</b>, then <b>total season points</b> (including Week 14). If those were also equal, it would compare the most recent week's score, then the week before, and so on. Yahoo doesn't let this be changed.</p>
-      <p style="margin:0 0 8px;">It's how this league has been seeded for years: in 14 of the 17 seasons with tied records at the playoff line, the actual seeds match record-then-points exactly. In 2019 five teams tied at 8-5 and seeds 3&ndash;6 followed points order; JBLA, lowest of the five, finished 7th. In 2022 a three-way tie at 9-5 was also seeded by points. Head-to-head would have changed the seeds in 10 of those seasons.</p>
-      <p style="margin:0;"><b>Not a seeding rule:</b> the constitution's "Best regular-season record vs. opponent wins" is Yahoo's Playoff Tie-Breaker setting. It only decides a playoff game that ends in an exact tie.</p>
+    <div class="pp-hero">
+      <div class="pp-eyebrow">Week 14 &middot; final week of the regular season</div>
+      <h1>Playoff picture</h1>
+      <div class="pp-sub">${SEASON_ASOF}. A proposed summary for the league to review. Seeding follows Yahoo's rule, and the commissioner can confirm or change it before Week 14 scores come in.</div>
+      <div class="pp-stats">
+        <div class="pp-stat"><div class="n">${clinched.length}</div><div class="l">berths clinched</div></div>
+        <div class="pp-stat"><div class="n">1</div><div class="l">spot still open</div></div>
+        <div class="pp-stat"><div class="n">Wk 15</div><div class="l">playoffs begin</div></div>
+      </div>
     </div>
 
-    <h2 class="section-title">Where things stand</h2>
-    <div class="card" style="font-size:13px;line-height:1.55;">
-      <p style="margin:0 0 6px;"><b>Clinched:</b> Eskimo Brothers (10-3), Thug Lifo, Taylor's TIGHT End, JBLA, Allar Akbar (9-4).</p>
-      <p style="margin:0 0 6px;"><b>Last spot:</b> Playoff Dark Horse (8-5) over Broboken No Jokin (7-6). Dark Horse is in with a win or a Broboken loss. If both finish 8-6, Broboken wins on points (about 190 ahead).</p>
-      <p style="margin:0;"><b>Out:</b> Nowhere to go but up, Return of the Mac, A Team Has No Name, Black Swans, GoLong Hellen Keller.</p>
+    <div class="pp-section" style="margin-top:0;">
+      <h2>Where things stand</h2>
+      <div class="pp-card">
+        <div class="pp-group">
+          <div class="pp-group-label"><span class="dot in"></span>Clinched</div>
+          <div class="pp-pills">${clinched.map((r) => pill("in", r.team, r.w + "-" + r.l)).join("")}</div>
+        </div>
+        <div class="pp-group">
+          <div class="pp-group-label"><span class="dot alive"></span>Fighting for the last spot</div>
+          <div class="pp-duel">
+            ${alive
+              .map(
+                (r) => `<div class="side"><div class="t">${r.team}</div><div class="r">${r.w}-${r.l}</div><div class="pct">${Math.round(oddsFor(r.team))}%</div></div>`
+              )
+              .join('<div class="vs">vs</div>')}
+          </div>
+          <p class="pp-note">Dark Horse is in with a win over Black Swans, or a Broboken loss to Return of the Mac. If both finish 8-6, Broboken wins the tiebreak on points (about 190 ahead).</p>
+        </div>
+        <div class="pp-group">
+          <div class="pp-group-label"><span class="dot out"></span>Eliminated</div>
+          <div class="pp-pills">${out.map((r) => pill("out", r.team, r.w + "-" + r.l)).join("")}</div>
+        </div>
+      </div>
     </div>
 
-    <h2 class="section-title">The points race among the five clinched teams</h2>
-    <p class="helper-note" style="margin-bottom:8px;">Season points through Week 13. These are the gaps that decide ties, and one week of scoring can move them. Eskimo Brothers is 10-3, but if Taylor\'s TIGHT End beats them they finish 10-4, level with any other 10-4 team, and their points total decides where they land. If every other favorite also wins, all five teams finish 10-4 and seeding is entirely by points.</p>
-    <div class="card">${pfRows}</div>
+    <div class="pp-section">
+      <h2>How seeds are decided</h2>
+      <p class="pp-lede">Yahoo's standings rule, which the league can't change in Yahoo.</p>
+      <div class="pp-steps">
+        <div class="pp-step"><div class="num">1</div><div class="h">Record</div><div class="d">Most wins gets the higher seed.</div></div>
+        <div class="pp-step"><div class="num">2</div><div class="h">Total points</div><div class="d">Season points including Week 14.</div></div>
+        <div class="pp-step"><div class="num">3</div><div class="h">Latest week</div><div class="d">Then the most recent score, then the week before.</div></div>
+      </div>
+      <div class="pp-callouts">
+        <div class="pp-callout proof">
+          <div class="k">The league's history</div>
+          <div class="big">14 of 17</div>
+          <div>seasons with tied records at the playoff line were seeded by total points. In 2019 five teams tied at 8-5, and the lowest scorer of the five (JBLA) finished 7th. Head-to-head would have changed the seeds in 10 of those seasons.</div>
+        </div>
+        <div class="pp-callout warn">
+          <div class="k">Not a seeding rule</div>
+          <div>The constitution's "Best regular-season record vs. opponent wins" is Yahoo's Playoff Tie-Breaker setting. It only decides a playoff <b>game</b> that ends in an exact tie.</div>
+        </div>
+      </div>
+    </div>
 
-    <h2 class="section-title">Week 14 games</h2>
-    <p class="helper-note" style="margin-bottom:8px;">Win odds from each team's season scoring average and spread.</p>
-    <div class="card" style="padding:4px 14px;">${matchups}</div>
+    <div class="pp-section">
+      <h2>The points race</h2>
+      <p class="pp-lede">Season points through Week 13 for the five clinched teams. Bars start at ${floor.toLocaleString()}. If Taylor's TIGHT End beats Eskimo and every other favorite wins, all five finish 10-4 and these points decide the seeding. Red gaps are under 10 points.</p>
+      <div class="pp-card">${raceHTML}</div>
+    </div>
 
-    <h2 class="section-title">Seed and berth odds</h2>
-    <p class="helper-note" style="margin-bottom:8px;">300,000 simulated Week 14s, seeded by record then total points.</p>
-    <div class="card" style="padding:4px 14px;">${oddsRows}</div>
+    <div class="pp-section">
+      <h2>Week 14 games</h2>
+      <p class="pp-lede">Win odds come from each team's season scoring average and spread.</p>
+      <div class="pp-games">${gamesHTML}</div>
+    </div>
 
-    <h2 class="section-title">Every outcome of the four seeding games</h2>
-    <p class="helper-note" style="margin-bottom:8px;">Seeds for the five clinched teams. Records are final records; * means seeded by points after a tie. Dark Horse and Broboken sit behind the five on points in any tie.</p>
-    <div class="card" style="padding:2px 14px;">${scen}</div>
+    <div class="pp-section">
+      <h2>Seed odds</h2>
+      <p class="pp-lede">Based on 300,000 simulated Week 14s, seeded by record and then total points. Darker means likelier.</p>
+      <div class="pp-card">${heatHTML}</div>
+    </div>
+
+    <div class="pp-section">
+      <h2>What if&hellip;</h2>
+      <p class="pp-lede">Tap who wins each Week 14 game. The seeds below update to match.</p>
+      <div class="pp-card">
+        <div class="pp-picker">${pickerHTML}</div>
+        <div class="pp-clear" id="pp-clear" style="display:none;"><button type="button" id="pp-clear-btn">Clear picks</button></div>
+        <div class="pp-results" id="pp-results"></div>
+        <p class="pp-note">Records are final records. "By points" means the team was seeded after a tie on record. Dark Horse and Broboken sit behind these five on points in any tie.</p>
+      </div>
+    </div>
   `;
+  document.querySelectorAll(".pp-pick").forEach((b) => {
+    b.onclick = () => {
+      picks[b.dataset.g] = picks[b.dataset.g] === b.dataset.w ? null : b.dataset.w;
+      paintResults();
+    };
+  });
+  document.getElementById("pp-clear-btn").onclick = () => {
+    Object.keys(picks).forEach((k) => delete picks[k]);
+    paintResults();
+  };
+  paintResults();
   bindNavClicks();
 }
 
