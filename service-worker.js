@@ -1,4 +1,4 @@
-const CACHE_NAME = "dtown-east-alum-v10";
+const CACHE_NAME = "dtown-east-alum-v11";
 const PRECACHE_URLS = [
   "./",
   "index.html",
